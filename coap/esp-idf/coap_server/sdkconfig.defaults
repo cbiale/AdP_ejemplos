@@ -1,0 +1,2 @@
+# libcoap necesita conocer la dirección destino de cada datagrama
+CONFIG_LWIP_NETBUF_RECVINFO=y

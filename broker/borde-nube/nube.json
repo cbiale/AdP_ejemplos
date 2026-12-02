@@ -1,0 +1,13 @@
+{
+  "exchanges": [
+    { "name": "edge.cfg.all",    "vhost": "/", "type": "fanout", "durable": true, "auto_delete": false, "internal": false, "arguments": {} },
+    { "name": "edge.cfg.target", "vhost": "/", "type": "topic",  "durable": true, "auto_delete": false, "internal": false, "arguments": {} },
+    { "name": "edge.data",       "vhost": "/", "type": "topic",  "durable": true, "auto_delete": false, "internal": false, "arguments": {} }
+  ],
+  "queues": [
+    { "name": "edge.data.queue", "vhost": "/", "durable": true, "auto_delete": false, "arguments": {} }
+  ],
+  "bindings": [
+    { "source": "edge.data", "vhost": "/", "destination": "edge.data.queue", "destination_type": "queue", "routing_key": "#", "arguments": {} }
+  ]
+}

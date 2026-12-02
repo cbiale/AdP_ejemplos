@@ -1,0 +1,36 @@
+{
+  "exchanges": [
+    { "name": "edge.cfg.all",    "vhost": "/", "type": "fanout", "durable": true, "auto_delete": false, "internal": false, "arguments": {} },
+    { "name": "edge.cfg.target", "vhost": "/", "type": "topic",  "durable": true, "auto_delete": false, "internal": false, "arguments": {} },
+    { "name": "edge.data",       "vhost": "/", "type": "topic",  "durable": true, "auto_delete": false, "internal": false, "arguments": {} }
+  ],
+  "queues": [
+    { "name": "edge.cfg.queue",   "vhost": "/", "durable": true, "auto_delete": false, "arguments": {} },
+    { "name": "edge.data.salida", "vhost": "/", "durable": true, "auto_delete": false, "arguments": {} }
+  ],
+  "bindings": [
+    { "source": "edge.cfg.target", "vhost": "/", "destination": "edge.cfg.queue",   "destination_type": "queue", "routing_key": "edge.config.001", "arguments": {} },
+    { "source": "edge.cfg.all",    "vhost": "/", "destination": "edge.cfg.queue",   "destination_type": "queue", "routing_key": "",                "arguments": {} },
+    { "source": "edge.data",       "vhost": "/", "destination": "edge.data.salida", "destination_type": "queue", "routing_key": "#",               "arguments": {} }
+  ],
+  "parameters": [
+    {
+      "component": "federation-upstream", "vhost": "/", "name": "edge.cloud.federation",
+      "value": { "uri": "amqp://guest:guest@adp-nube" }
+    },
+    {
+      "component": "shovel", "vhost": "/", "name": "edge.cloud.shovel",
+      "value": {
+        "src-protocol": "amqp091", "src-uri": "amqp://", "src-queue": "edge.data.salida",
+        "dest-protocol": "amqp091", "dest-uri": "amqp://guest:guest@adp-nube", "dest-exchange": "edge.data",
+        "ack-mode": "on-confirm"
+      }
+    }
+  ],
+  "policies": [
+    {
+      "vhost": "/", "name": "edge.cloud.policy", "pattern": "^edge\\.cfg\\.", "apply-to": "exchanges",
+      "definition": { "federation-upstream-set": "all" }, "priority": 0
+    }
+  ]
+}

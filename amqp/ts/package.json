@@ -1,0 +1,42 @@
+{
+  "name": "ejemplos-amqp",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "tsc --noEmit",
+    "default:consumidor": "tsx src/default/consumidor.ts",
+    "default:productor": "tsx src/default/productor.ts",
+    "direct:consumidor": "tsx src/direct/consumidor.ts",
+    "direct:productor": "tsx src/direct/productor.ts",
+    "fanout:consumidor": "tsx src/fanout/consumidor.ts",
+    "fanout:productor": "tsx src/fanout/productor.ts",
+    "topic:consumidor": "tsx src/topic/consumidor.ts",
+    "topic:productor": "tsx src/topic/productor.ts",
+    "headers:consumidor": "tsx src/headers/consumidor.ts",
+    "headers:productor": "tsx src/headers/productor.ts",
+    "work:trabajador": "tsx src/work/trabajador.ts",
+    "work:productor": "tsx src/work/productor.ts",
+    "confirms": "tsx src/confirms.ts",
+    "rpc:servidor": "tsx src/rpc/servidor.ts",
+    "rpc:cliente": "tsx src/rpc/cliente.ts",
+    "puente": "tsx src/puente-mqtt.ts",
+    "amqp10:receptor": "tsx src/amqp10/receptor.ts",
+    "amqp10:emisor": "tsx src/amqp10/emisor.ts",
+    "pares:receptor": "tsx src/pares/receptor.ts",
+    "pares:emisor": "tsx src/pares/emisor.ts",
+    "borde:config": "tsx src/borde-nube/borde-config.ts",
+    "nube:config": "tsx src/borde-nube/nube-config.ts",
+    "nube:datos": "tsx src/borde-nube/nube-datos.ts",
+    "borde:datos": "tsx src/borde-nube/borde-datos.ts"
+  },
+  "dependencies": {
+    "amqplib": "^2.3.1",
+    "rhea": "^3.0.5"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  }
+}

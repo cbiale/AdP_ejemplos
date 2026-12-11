@@ -20,7 +20,8 @@
     "confirms": "tsx src/confirms.ts",
     "rpc:servidor": "tsx src/rpc/servidor.ts",
     "rpc:cliente": "tsx src/rpc/cliente.ts",
-    "puente": "tsx src/puente-mqtt.ts",
+    "puente:backend": "tsx src/puente-mqtt/backend.ts",
+    "puente:dispositivo": "tsx src/puente-mqtt/dispositivo.ts",
     "amqp10:receptor": "tsx src/amqp10/receptor.ts",
     "amqp10:emisor": "tsx src/amqp10/emisor.ts",
     "pares:receptor": "tsx src/pares/receptor.ts",
@@ -32,6 +33,7 @@
   },
   "dependencies": {
     "amqplib": "^2.3.1",
+    "mqtt": "^5.17.0",
     "rhea": "^3.0.5"
   },
   "devDependencies": {

@@ -20,7 +20,7 @@ ble/
   web/ble.html          cliente Web Bluetooth
 ```
 
-Cada carpeta tiene su README con los ejemplos y sugerencias para la clase.
+Cada carpeta tiene su README con los ejemplos, cómo correrlos y qué probar con ellos.
 
 ## Brokers
 

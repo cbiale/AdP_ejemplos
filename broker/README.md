@@ -36,6 +36,6 @@ RabbitMQ tarda unos segundos en arrancar. No ejecutar `rabbitmqctl` ni `rabbitmq
 
 EMQX está configurado solo para laboratorio: acepta clientes anónimos y no aplica la regla por defecto que niega suscribirse a `#` y `$SYS/#` desde fuera del contenedor.
 
-En el dashboard de EMQX se ven los clientes conectados, las suscripciones (incluidas las compartidas `$share`) y los mensajes retenidos; sirve para mostrar en clase lo que pasa del lado del broker.
+En el dashboard de EMQX se ven los clientes conectados, las suscripciones (incluidas las compartidas `$share`) y los mensajes retenidos: ahí se ve lo que pasa del lado del broker.
 
 Para probar desde la terminal sirven `mosquitto_pub` y `mosquitto_sub` (paquete `mosquitto-clients`, funcionan con cualquier broker) o [MQTTX](https://mqttx.app/).

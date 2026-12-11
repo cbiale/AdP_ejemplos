@@ -1,0 +1,8 @@
+menu "Ejemplo BLE GATT"
+    config NOMBRE_DISPOSITIVO
+        string "Nombre que se anuncia (GAP Device Name)"
+        default "nodo1"
+    config LED_GPIO
+        int "GPIO del LED"
+        default 2
+endmenu

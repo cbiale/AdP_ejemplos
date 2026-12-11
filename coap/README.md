@@ -23,7 +23,7 @@ cd ts && npm install
 
 Variables de entorno: `COAP_HOST` (por defecto `localhost`).
 
-Multicast: la dirección de CoAP es **224.0.1.187** en IPv4 y **ff0X::fd** en IPv6 (`ff02::fd` enlace local, `ff05::fd` sitio), RFC 7252 §12.8. Los servidores multicast y `npm run servidor` usan el mismo puerto (udp/5683): no levantarlos a la vez en la misma PC. Para que respondan otras PC del aula, la red tiene que dejar pasar multicast (muchas redes Wi-Fi lo filtran).
+Multicast: la dirección de CoAP es **224.0.1.187** en IPv4 y **ff0X::fd** en IPv6 (`ff02::fd` enlace local, `ff05::fd` sitio), RFC 7252 §12.8. Los servidores multicast y `npm run servidor` usan el mismo puerto (udp/5683): no levantarlos a la vez en la misma PC. Para que respondan nodos de otras PC, la red tiene que dejar pasar multicast (muchas redes Wi-Fi lo filtran).
 
 ## ESP-IDF
 

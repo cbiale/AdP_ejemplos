@@ -1,0 +1,6 @@
+menu "Ejemplo BLE beacon"
+    config BEACON_INSTANCIA
+        int "Último byte de la instancia del frame UID (un número por grupo)"
+        range 0 255
+        default 1
+endmenu

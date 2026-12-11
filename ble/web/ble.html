@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nodo BLE</title>
+<!--
+  6. Web Bluetooth contra esp-idf/ble_gatt_sensor.
+  Solo Chrome, Edge u otro navegador basado en Chromium (no Firefox ni Safari).
+  Requiere https o http://localhost:  cd ts && npm run web  ->  http://localhost:8080/ble.html
+  El navegador hace de central: pide permiso, conecta, lee, se suscribe y escribe.
+-->
+<style>
+  /* Colores de la página en variables, para cambiarlos en un solo lugar */
+  :root { --acento: #3e0d61; --suave: #ede6f5; --texto: #222; --fondo: #fff; }
+  body { font-family: system-ui, sans-serif; background: var(--fondo); color: var(--texto);
+         max-width: 36rem; margin: 2rem auto; padding: 0 1rem; }
+  h1 { color: var(--acento); font-size: 1.4rem; }
+  button { background: var(--acento); color: #fff; border: 0; border-radius: .4rem;
+           padding: .6rem 1rem; font-size: 1rem; cursor: pointer; margin: .2rem .3rem .2rem 0; }
+  /* Los botones quedan deshabilitados mientras no hay conexión */
+  button:disabled { opacity: .4; cursor: default; }
+  .dato { background: var(--suave); border-radius: .5rem; padding: 1rem; margin: 1rem 0; }
+  .grande { font-size: 2.4rem; font-weight: 700; color: var(--acento); }
+  /* Registro de eventos: lo más nuevo arriba, con scroll si se alarga */
+  #log { font-family: ui-monospace, monospace; font-size: .85rem; white-space: pre-wrap;
+         border-top: 1px solid #ccc; padding-top: .5rem; max-height: 14rem; overflow: auto; }
+</style>
+</head>
+<body>
+<h1>Nodo BLE con Web Bluetooth</h1>
+<!-- Conectar: requestDevice solo se puede llamar desde un gesto del usuario (un clic) -->
+<button id="conectar">Conectar</button>
+<button id="desconectar" disabled>Desconectar</button>
+
+<!-- Valores que llegan por lectura y por notificaciones -->
+<div class="dato">
+  Temperatura (0x2A6E): <div class="grande" id="temp">–</div>
+  Batería (0x2A19): <span id="bat">–</span>
+</div>
+<!-- Cada botón escribe la característica LED del servicio propio -->
+<button id="on" disabled>Prender LED</button>
+<button id="off" disabled>Apagar LED</button>
+<div id="log"></div>
+
+<script>
+// UUID: los de 16 bits del SIG se pueden dar como número; los propios, completos
+const ESS = 0x181a, TEMP = 0x2a6e, BAT_SVC = 0x180f, BAT = 0x2a19;
+// Web Bluetooth pide los UUID de 128 bits en minúsculas y con guiones
+const LED_SVC = "7a1c0000-5e3b-4c2d-9f1a-2b6c8d4e0f10";
+const LED = "7a1c0001-5e3b-4c2d-9f1a-2b6c8d4e0f10";
+
+// Atajo para buscar elementos por id
+const $ = (id) => document.getElementById(id);
+// Agrega una línea al registro, con la hora, arriba de las anteriores
+const log = (m) => { $("log").textContent = `${new Date().toLocaleTimeString()} ${m}\n` + $("log").textContent; };
+// El dispositivo elegido y la característica LED (para escribirla desde los botones)
+let dispositivo, led;
+
+// Los valores llegan como DataView: una vista sobre los bytes del atributo
+function mostrarTemp(dv) {
+  // sint16 en centésimas de grado, little endian
+  $("temp").textContent = (dv.getInt16(0, true) / 100).toFixed(2) + " °C";
+}
+
+$("conectar").onclick = async () => {
+  // Firefox y Safari no tienen navigator.bluetooth
+  if (!navigator.bluetooth) return log("este navegador no tiene Web Bluetooth");
+  try {
+    // El usuario elige el dispositivo en un diálogo del navegador.
+    // Los servicios que no están en el filtro hay que declararlos en optionalServices.
+    dispositivo = await navigator.bluetooth.requestDevice({
+      // Solo se listan los que anuncian el UUID 0x181A
+      filters: [{ services: [ESS] }],
+      optionalServices: [BAT_SVC, LED_SVC],
+    });
+    // Si se corta la conexión (o se desconecta a mano), se vuelven a habilitar los botones.
+    // Chrome devuelve el mismo objeto si se elige otra vez el mismo dispositivo: se asigna
+    // la propiedad (reemplaza al manejador anterior) en vez de usar addEventListener (los sumaría)
+    dispositivo.ongattserverdisconnected = () => {
+      log("desconectado");
+      ["on", "off", "desconectar"].forEach((b) => ($(b).disabled = true));
+      $("conectar").disabled = false;
+    };
+    log(`conectando a ${dispositivo.name}...`);
+    // Conecta: el navegador (central) manda el CONNECT_IND y devuelve el servidor GATT
+    const gatt = await dispositivo.gatt.connect();
+
+    // Descubre el servicio y, dentro de él, la característica
+    const temp = await (await gatt.getPrimaryService(ESS)).getCharacteristic(TEMP);
+    mostrarTemp(await temp.readValue()); // Read Request
+    // Cada Handle Value Notification dispara este evento con el valor nuevo
+    temp.addEventListener("characteristicvaluechanged", (e) => mostrarTemp(e.target.value));
+    await temp.startNotifications(); // escribe 0x0001 en el CCCD
+    log("suscripto a la temperatura");
+
+    // La batería es opcional: si falta, la página sigue funcionando
+    try {
+      const bat = await (await gatt.getPrimaryService(BAT_SVC)).getCharacteristic(BAT);
+      // uint8 con el porcentaje
+      const mostrarBat = (dv) => ($("bat").textContent = dv.getUint8(0) + " %");
+      mostrarBat(await bat.readValue());
+      bat.addEventListener("characteristicvaluechanged", (e) => mostrarBat(e.target.value));
+      await bat.startNotifications();
+    } catch { log("sin servicio de batería"); }
+
+    // Se guarda la característica LED para escribirla desde los botones
+    led = await (await gatt.getPrimaryService(LED_SVC)).getCharacteristic(LED);
+    ["on", "off", "desconectar"].forEach((b) => ($(b).disabled = false));
+    $("conectar").disabled = true;
+  } catch (e) {
+    // También llega acá si el usuario cierra el diálogo sin elegir
+    log(`error: ${e.message}`);
+  }
+};
+
+async function escribirLed(v) {
+  // Un byte: 1 encendido, 0 apagado. Espera la Write Response del ESP32
+  await led.writeValueWithResponse(new Uint8Array([v])); // Write Request
+  log(`LED ${v ? "encendido" : "apagado"}`);
+}
+$("on").onclick = () => escribirLed(1).catch((e) => log(e.message));
+$("off").onclick = () => escribirLed(0).catch((e) => log(e.message));
+// Desconecta; el evento gattserverdisconnected actualiza los botones
+$("desconectar").onclick = () => dispositivo?.gatt.disconnect();
+</script>
+</body>
+</html>

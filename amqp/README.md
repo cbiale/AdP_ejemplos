@@ -3,15 +3,15 @@
 Ejemplos de la clase de AMQP, con los mismos casos de las diapositivas. Cada ejemplo está en su carpeta de `ts/src/` y separa los roles en programas distintos (productor y consumidor, emisor y receptor), que se corren en terminales distintas y no se conocen entre sí.
 
 ```bash
-cd ts && npm install          # una sola vez para todos los ejemplos
-../broker/iniciar_rabbitmq.sh # RabbitMQ (salvo "entre pares" y "borde y nube")
+cd ts && npm install             # una sola vez para todos los ejemplos
+../../broker/iniciar_rabbitmq.sh # RabbitMQ (salvo "entre pares" y "borde y nube")
 ```
 
 Consola web de RabbitMQ: http://localhost:15672 (guest/guest). Ahí se ven los exchanges, las colas, los bindings y los mensajes en espera.
 
 ## AMQP 0-9-1: tipos de exchange
 
-En los cinco ejemplos se levantan **primero los consumidores** (uno por terminal) y **después el productor**. Si el productor publica cuando todavía no hay ninguna cola ligada, el exchange descarta el mensaje: también sirve para mostrarlo.
+En los cinco ejemplos se levantan **primero los consumidores** (uno por terminal) y **después el productor**. Si el productor publica cuando todavía no hay ninguna cola ligada, el exchange descarta el mensaje: se puede comprobar corriendo el productor sin ningún consumidor.
 
 | Ejemplo | Consumidores (una terminal cada uno) | Productor | Qué se ve |
 |---|---|---|---|
@@ -21,7 +21,7 @@ En los cinco ejemplos se levantan **primero los consumidores** (uno por terminal
 | `topic/` | `npm run topic:consumidor -- temperaturas`<br>`… -- auditoria.planta1`<br>`… -- mantenimiento` | `npm run topic:productor` | `planta1.linea2.temp` → temperaturas y auditoría; `planta1.linea3.vibracion` → mantenimiento y auditoría; `planta2.linea1.temp` → nadie |
 | `headers/` | `npm run headers:consumidor -- lote1`<br>`… -- alertas`<br>`… -- temp.o.lote2` | `npm run headers:productor` | `tipo=temp, lote=1` → lote1 y temp.o.lote2; `tipo=hum, lote=2` → alertas y temp.o.lote2 |
 
-Para probar en clase:
+Para probar:
 - **Dos consumidores sobre la misma cola** (por ejemplo, `direct:consumidor -- guardia` en dos terminales): compiten y cada mensaje lo recibe uno solo. **Colas distintas con el mismo binding** (guardia y registro con `critica`): cada cola recibe una copia.
 - Cortar un consumidor con Ctrl+C y volver a correr el productor: la cola sigue existiendo (es durable) y los mensajes esperan ahí hasta que el consumidor vuelve.
 
@@ -32,17 +32,18 @@ Para probar en clase:
 | `work/` | `npm run work:trabajador -- rapido 100` y `npm run work:trabajador -- lento 400` (dos terminales), después `npm run work:productor` | cola de trabajo con `prefetch(1)`: el rápido hace más tareas que el lento y la tarea 5 se rechaza con `nack` |
 | `confirms.ts` | `npm run confirms` | publisher confirms: el broker confirma cada lectura (`basic.ack`), y el mensaje con `mandatory` a una cola inexistente vuelve con `basic.return` |
 | `rpc/` | `npm run rpc:servidor`, después `npm run rpc:cliente -- 23.5` | pedido y respuesta con `reply_to` y `correlation_id` (Direct Reply-To de RabbitMQ) |
-| `puente-mqtt.ts` | `npm run puente`, y publicar por MQTT (ver abajo) | un dispositivo publica por MQTT y el backend consume por AMQP |
+| `puente-mqtt/` | `npm run puente:backend`, después `npm run puente:dispositivo -- lote1` (otra terminal) | un dispositivo publica por MQTT y el backend consume por AMQP |
 
-**Puente MQTT → AMQP**: el plugin MQTT de RabbitMQ (puerto 1884) publica cada mensaje en `amq.topic` y cambia `/` por `.` en el tópico. Con `npm run puente` corriendo, publicar con el sensor del proyecto MQTT:
-```bash
-cd ../../mqtt/ts && MQTT_URL=mqtt://guest:guest@localhost:1884 SENSOR_ID=lote1 npm run sensor
-```
-Las lecturas llegan con la routing key `campo.lote1.temp`.
+**Puente MQTT → AMQP**: el plugin MQTT de RabbitMQ (puerto 1884) publica cada mensaje en `amq.topic` y cambia `/` por `.` en el tópico. El dispositivo (`puente-mqtt/dispositivo.ts`) es un cliente MQTT común y el backend (`puente-mqtt/backend.ts`) es un consumidor AMQP común: ninguno de los dos sabe qué protocolo usa el otro.
+- El dispositivo publica `campo/lote1/temp` cada segundo y le llega al backend con la routing key `campo.lote1.temp`.
+- Cada tres lecturas publica también `campo/lote1/hum`, que no coincide con el binding `campo.*.temp`: el backend no la recibe.
+- Con un segundo dispositivo (`npm run puente:dispositivo -- lote2`) llegan las lecturas de los dos lotes a la misma cola.
+
+El dispositivo se conecta a `mqtt://guest:guest@localhost:1884`; se cambia con la variable `MQTT_URL`.
 
 ## AMQP 1.0 (rhea)
 
-En AMQP 1.0 no hay roles fijos de cliente y broker: un broker es un participante más. Los dos ejemplos usan **el mismo emisor**, salvo el bloque de conexión, para mostrarlo.
+En AMQP 1.0 no hay roles fijos de cliente y broker: un broker es un participante más. Los dos ejemplos usan **el mismo emisor**, salvo el bloque de conexión: el emisor no sabe si del otro lado hay un broker o un par. Se puede comprobar con `diff src/amqp10/emisor.ts src/pares/emisor.ts`.
 
 | | `amqp10/`: contra RabbitMQ | `pares/`: entre pares, sin broker |
 |---|---|---|
@@ -60,7 +61,7 @@ En AMQP 1.0 no hay roles fijos de cliente y broker: un broker es un participante
 El ejemplo de las diapositivas con dos RabbitMQ independientes en la misma PC:
 
 ```bash
-../broker/iniciar_borde_nube.sh    # adp-nube (5674, consola 15674) y adp-borde (5675, consola 15675)
+../../broker/iniciar_borde_nube.sh # adp-nube (5674, consola 15674) y adp-borde (5675, consola 15675)
 ```
 
 - **Configuración, de la nube al borde (federation):** el borde federa los exchanges `edge.cfg.all` (fanout) y `edge.cfg.target` (topic). Lo que se publica en la nube aparece en el borde y llega a `edge.cfg.queue`, ligada a todo `edge.cfg.all` y a `edge.config.001` de `edge.cfg.target`.
@@ -74,7 +75,7 @@ El ejemplo de las diapositivas con dos RabbitMQ independientes en la misma PC:
 | `npm run nube:datos` | consume `edge.data.queue` en la nube (Ctrl+C para terminar) |
 | `npm run borde:datos` | publica 5 lecturas en `edge.data` del borde |
 
-Para mostrar en clase:
+Para probar:
 - En la consola del borde (http://localhost:15675), **Admin → Federation Status** y **Admin → Shovel Status** muestran los enlaces en `running`. En la consola de la nube aparecen las colas `federation: edge.cfg.* -> rabbit@adp-borde`: las crea el borde en la nube para recibir.
 - **Cortar el enlace:**
   ```bash

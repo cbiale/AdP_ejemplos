@@ -1,13 +1,14 @@
 // Un broker, tres protocolos (diapositiva "Un broker, tres protocolos").
-// Un dispositivo publica por MQTT y este programa consume lo mismo por AMQP.
+// Backend: un dispositivo publica por MQTT (dispositivo.ts) y este programa
+// consume lo mismo por AMQP.
 //   - El plugin MQTT de RabbitMQ publica cada mensaje MQTT en el exchange amq.topic.
 //   - El tópico se convierte en routing key cambiando "/" por ".":
 //     campo/lote1/temp llega como campo.lote1.temp.
 // Para AMQP es un topic exchange más: no hay nada especial de MQTT en este código.
 //
-// Uso: npm run puente   (y publicar por MQTT al puerto 1884, ver el README)
+// Uso: npm run puente:backend   (y en otra terminal: npm run puente:dispositivo -- lote1)
 import amqp from "amqplib";
-import { AMQP_URL } from "./config.js";
+import { AMQP_URL } from "../config.js";
 
 const exchange = "amq.topic";     // lo crea RabbitMQ; ahí publica el plugin MQTT
 const cola = "backend.telemetria";
@@ -29,4 +30,4 @@ await canal.consume(cola, (mensaje) => {
   // 6. Confirmar (ack)
   canal.ack(mensaje);
 });
-console.log("esperando mensajes MQTT (publicar en campo/<lote>/temp al broker RabbitMQ, puerto 1884)...");
+console.log("esperando mensajes MQTT (npm run puente:dispositivo -- lote1 en otra terminal)...");

@@ -1,0 +1,24 @@
+{
+  "name": "ejemplos-ble",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "tsc --noEmit",
+    "decodificar": "tsx src/1-decodificar.ts",
+    "escaner": "tsx src/2-escaner.ts",
+    "tlm": "tsx src/3-observer-tlm.ts",
+    "cliente": "tsx src/4-cliente-gatt.ts",
+    "gateway": "tsx src/5-gateway-mqtt.ts",
+    "web": "npx --yes http-server ../web -p 8080 -c-1"
+  },
+  "dependencies": {
+    "@abandonware/noble": "^1.9.2-26",
+    "mqtt": "^5.16.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  }
+}

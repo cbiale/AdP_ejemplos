@@ -3,6 +3,9 @@
 // RabbitMQ de los ejemplos 0-9-1 (broker/iniciar_rabbitmq.sh)
 export const AMQP_URL = process.env.AMQP_URL ?? "amqp://guest:guest@localhost:5672";
 
+// El mismo RabbitMQ por MQTT (plugin en el puerto 1884), para el dispositivo del puente
+export const MQTT_URL = process.env.MQTT_URL ?? "mqtt://guest:guest@localhost:1884";
+
 // El mismo RabbitMQ, para los ejemplos de AMQP 1.0 (rhea)
 export const AMQP10_HOST = process.env.AMQP10_HOST ?? "localhost";
 

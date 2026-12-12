@@ -1,4 +1,7 @@
-// Fanout exchange: productor. Publica una configuración y termina.
+// Fanout exchange (diapositiva "Ejemplo: fanout exchange"): productor. Publica una
+// configuración y termina.
+//
+// Uso: npm run fanout:productor   (con las tres colas de fanout/consumidor.ts levantadas)
 //
 // Esperado: gateway1, gateway2 y dashboard reciben una copia cada una,
 // aunque la routing key sea cualquier cosa.

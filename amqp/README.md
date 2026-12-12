@@ -54,7 +54,7 @@ En AMQP 1.0 no hay roles fijos de cliente y broker: un broker es un participante
 
 - `amqp10/` usa la cola `temperaturas`, que se crea con `npm run topic:consumidor -- temperaturas`. Cortar ese consumidor antes, porque si no compite por los mensajes. Además, un consumidor 0-9-1 ve el cuerpo AMQP 1.0 codificado (`Sw…lectura 1`): el formato del mensaje no es el mismo.
 - El control de crédito se muestra en `pares/`. Contra RabbitMQ 4, el crédito a mano con rhea 3.0 no funciona bien: rhea no toma el `initial-delivery-count` que manda RabbitMQ en el `attach` y el broker termina entregando de más. Por eso `amqp10/receptor.ts` deja que rhea maneje el crédito solo.
-- **Con Wireshark** (filtro `amqp`; el puerto 5673 hay que decodificarlo como AMQP) se ven los frames `open`, `begin`, `attach`, `flow` con el crédito, `transfer` y `disposition` de cada entrega.
+- **Con Wireshark** se ve cada `flow` del receptor que repone el crédito (ver "Wireshark").
 
 ## Federation y shovel: borde y nube
 
@@ -68,12 +68,10 @@ El ejemplo de las diapositivas con dos RabbitMQ independientes en la misma PC:
 - **Datos, del borde a la nube (shovel):** `edge.data` del borde copia todo a la cola `edge.data.salida`, y el shovel `edge.cloud.shovel` la vacía hacia el exchange `edge.data` de la nube, que lo deja en `edge.data.queue`.
 - **Todo se configura en el borde** (`broker/borde-nube/borde.json`): el upstream `edge.cloud.federation`, la policy `edge.cloud.policy` (exchanges `^edge\.cfg\.`) y el shovel. Los cuatro programas son productores y consumidores comunes contra su broker: no saben nada de la distribución.
 
-| Script | Qué hace |
-|---|---|
-| `npm run borde:config` | consume `edge.cfg.queue` en el borde (Ctrl+C para terminar) |
-| `npm run nube:config` | publica en la nube una configuración general (`edge.cfg.all`) y dos dirigidas (`edge.config.001` y `edge.config.002`): al borde solo le llegan la general y la 001 |
-| `npm run nube:datos` | consume `edge.data.queue` en la nube (Ctrl+C para terminar) |
-| `npm run borde:datos` | publica 5 lecturas en `edge.data` del borde |
+| Ejemplo | Cómo se corre | Qué se ve |
+|---|---|---|
+| `borde-config.ts` y `nube-config.ts` | `npm run borde:config`, después `npm run nube:config` (otra terminal) | la nube publica una configuración general (`edge.cfg.all`) y dos dirigidas (`edge.config.001` y `edge.config.002`): al borde solo le llegan la general y la 001 (federation) |
+| `nube-datos.ts` y `borde-datos.ts` | `npm run nube:datos`, después `npm run borde:datos` (otra terminal) | el borde publica 5 lecturas en `edge.data` y la nube las recibe en `edge.data.queue` (shovel) |
 
 Para probar:
 - En la consola del borde (http://localhost:15675), **Admin → Federation Status** y **Admin → Shovel Status** muestran los enlaces en `running`. En la consola de la nube aparecen las colas `federation: edge.cfg.* -> rabbit@adp-borde`: las crea el borde en la nube para recibir.
@@ -84,6 +82,14 @@ Para probar:
   ```
   En la consola del borde, los mensajes esperan en `edge.data.salida`. Al reconectar (`docker network connect adp-red adp-nube`), el shovel los entrega y `npm run nube:datos` los muestra. Mientras la nube está desconectada tampoco responde en localhost (5674 y 15674).
 - **Por qué hay una cola de salida:** un shovel puede tomar directamente de un exchange, pero entonces usa una cola temporal y, si se corta el enlace, se pueden perder mensajes. Con una cola durable en el borde, los datos esperan hasta que vuelva el enlace.
+
+## Wireshark
+
+Con el filtro `amqp` (puerto 5672, interfaz loopback) se ve:
+- en 0-9-1, la apertura (`Connection.Start`/`Tune`/`Open`, `Channel.Open`), las declaraciones (`Exchange.Declare`, `Queue.Declare`, `Queue.Bind`) y cada `Basic.Publish` con su exchange y routing key, seguido del contenido (header y body);
+- en `confirms.ts`, `Confirm.Select`, un `Basic.Ack` por publicación y el `Basic.Return` del mensaje sin destino;
+- en `rpc/`, las propiedades `reply-to` y `correlation-id` del pedido y de la respuesta;
+- en AMQP 1.0, las performativas `open`, `begin`, `attach`, `flow`, `transfer` y `disposition`. Para `pares/` (tcp/5673) y el plugin MQTT (tcp/1884) hay que usar "Decode As...".
 
 ## Variables de entorno
 

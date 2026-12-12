@@ -5,6 +5,10 @@
 //   npm run fanout:consumidor -- gateway1
 //   npm run fanout:consumidor -- gateway2
 //   npm run fanout:consumidor -- dashboard
+//
+// Esperado (después de npm run fanout:productor), en cada una:
+//   [gateway1] ligada a config; esperando mensajes (Ctrl+C para salir)
+//   [gateway1] recibe "{"periodo":30}" (routing key cualquiera)
 import amqp from "amqplib";
 import { AMQP_URL } from "../config.js";
 

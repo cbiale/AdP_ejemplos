@@ -5,6 +5,12 @@
 //   npm run direct:consumidor -- guardia
 //   npm run direct:consumidor -- registro
 //   npm run direct:consumidor -- tablero
+//
+// Esperado (después de npm run direct:productor), en registro:
+//   [registro] ligada a alarmas con critica y leve; esperando mensajes (Ctrl+C para salir)
+//   [registro] recibe "sobretemperatura" (routing key critica)
+//   [registro] recibe "batería baja" (routing key leve)
+// guardia recibe solo la crítica y tablero solo la leve.
 import amqp from "amqplib";
 import { AMQP_URL } from "../config.js";
 

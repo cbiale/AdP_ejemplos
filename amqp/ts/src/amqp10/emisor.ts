@@ -1,4 +1,5 @@
-// AMQP 1.0 contra RabbitMQ: emisor (rhea).
+// AMQP 1.0 contra RabbitMQ: emisor (rhea) (diapositivas "Conexión, sesiones y enlaces"
+// y "Una transferencia completa").
 // Envía 7 lecturas a la cola temperaturas, solo cuando tiene crédito.
 //
 // Este archivo es igual a pares/emisor.ts salvo el bloque de conexión: en AMQP 1.0
@@ -7,6 +8,16 @@
 // se frena aunque no haya receptor (el crédito es por enlace, tramo a tramo).
 //
 // Uso: npm run amqp10:emisor   (la cola la crea npm run topic:consumidor -- temperaturas)
+//
+// Esperado:
+//   envía lectura 1
+//     entrega aceptada (1 de 7)
+//   ...
+//   envía lectura 7
+//     entrega aceptada (7 de 7)
+//
+// En Wireshark (filtro amqp): open, begin, attach, flow (el crédito), un transfer por
+// lectura y el disposition con el estado accepted.
 import rhea, { type EventContext } from "rhea";
 import { AMQP10_HOST } from "../config.js";
 

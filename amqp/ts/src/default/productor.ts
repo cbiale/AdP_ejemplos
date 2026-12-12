@@ -1,7 +1,17 @@
-// Exchange por defecto (""): productor.
+// Exchange por defecto ("") (diapositiva "Tipos de exchange"): productor.
 // Es un exchange direct sin nombre que existe siempre: si la routing key es el
 // nombre de una cola, el mensaje va a esa cola.
 // No admite bindings a mano: bindQueue(cola, "", ...) da ACCESS_REFUSED.
+//
+// Uso: npm run default:productor   (con npm run default:consumidor corriendo)
+//
+// Esperado:
+//   publica "abrir válvula" en el exchange "" con routing key comandos.riego
+//   publica "cerrar válvula" con sendToQueue("comandos.riego")
+//   publica "nadie lo recibe" con routing key cola-que-no-existe
+// El consumidor recibe los dos primeros; el tercero se descarta sin error.
+//
+// En Wireshark (filtro amqp): sendToQueue también es un Basic.Publish con exchange "".
 import amqp from "amqplib";
 import { AMQP_URL } from "../config.js";
 

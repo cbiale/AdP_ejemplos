@@ -1,11 +1,27 @@
 /*
- * Servidor CoAP con ESP-IDF (componente espressif/coap = libcoap 4.3):
+ * Servidor CoAP con ESP-IDF (componente espressif/coap = libcoap 4.3)
+ * (diapositivas "Los ejemplos de la clase" y "¿Quién es cliente y quién servidor?"):
  *  - GET  /sensores/temp   observable (RFC 7641), JSON
  *  - GET  /actuadores/led  y  PUT /actuadores/led  (on|off)
  *  - GET  /.well-known/core lo responde libcoap con los atributos registrados
  *
+ * El ESP32 es el servidor: expone su sensor y su LED como recursos, y la PC es el
+ * cliente. Es un subconjunto de los recursos de ts/src/servidor.ts.
+ *
+ * Uso: configurar en menuconfig el Wi-Fi (menú "Wi-Fi") y el GPIO del LED ("Ejemplo CoAP"), y
+ *      idf.py build flash monitor. El componente espressif/coap se descarga en el
+ *      primer build.
  * Probar desde la PC con el cliente TypeScript (COAP_HOST=<ip del ESP32>)
  * o con libcoap:  coap-client -m get -s 20 coap://<ip>/sensores/temp
+ *
+ * Esperado en el monitor (salida real con un ESP32; la dirección, la IP y los valores cambian con cada placa):
+ *   wifi: asociado al AP; esperando IP por DHCP
+ *   wifi: IP 192.168.1.167                 <- la que se usa en COAP_HOST
+ *   coap_server: CoAP escuchando en udp/5683
+ *   coap_server: LED -> on                 <- después de COAP_HOST=<ip> npm run put -- on
+ *
+ * En Wireshark (filtro coap, capturando en la interfaz Wi-Fi de la PC): las
+ * notificaciones del ESP32 llevan Max-Age 10 y el Token del registro.
  */
 #include <stdio.h>
 #include <string.h>
@@ -23,8 +39,9 @@
 
 static const char *TAG = "coap_server";
 
-static float temp = 22.0f;
-static int led = 0;
+// Estado de los recursos
+static float temp = 22.0f;  // temperatura simulada
+static int led = 0;         // 0 apagado, 1 prendido
 
 /* GET /sensores/temp. libcoap llama a este manejador con la solicitud (req) y una
  * respuesta (resp) ya creada; si el cliente pidió Observe, libcoap agrega la opción
@@ -80,6 +97,9 @@ static void hnd_led_put(coap_resource_t *res, coap_session_t *ses,
     coap_pdu_set_code(resp, COAP_RESPONSE_CODE_CHANGED); // 2.04, sin payload
 }
 
+/* Tarea CoAP: crea el contexto, el endpoint UDP y los recursos, y después atiende
+ * el tráfico en un bucle. Cada 2 s simula una lectura nueva y, si cambia, notifica
+ * a los observadores. */
 static void tarea_coap(void *arg)
 {
     // Inicializa libcoap (una vez por programa)
@@ -148,6 +168,7 @@ static void tarea_coap(void *arg)
     }
 }
 
+/* Punto de entrada: NVS, red y Wi-Fi, el GPIO del LED y la tarea CoAP. */
 void app_main(void)
 {
     // NVS: el driver Wi-Fi guarda ahí su calibración y configuración

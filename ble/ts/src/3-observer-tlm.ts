@@ -1,10 +1,20 @@
-// 3. Observer de beacons Eddystone (pareja de esp-idf/ble_beacon).
+// 3. Observer de beacons Eddystone (pareja de esp-idf/ble_beacon) (diapositivas
+//    "Eddystone" y "Distancia: RSSI y Channel Sounding").
 //    Filtra el UUID 0xFEAA, decodifica TLM y UID, promedia el RSSI y estima la zona.
-//    BLE_TX1M=-59 npm run tlm   -> potencia medida a 1 m (calibrar con el beacon real)
+//    El RSSI no da metros confiables (cambia con obstáculos, la orientación y el
+//    cuerpo de quien lo sostiene): por eso se informa una zona, como hace iOS.
+//
+// Uso: npm run tlm   (con esp-idf/ble_beacon prendido; Ctrl+C para terminar)
+//      BLE_TX1M=-59 npm run tlm   -> potencia medida a 1 m (calibrar con el beacon real)
+//
+// Esperado (salida real con un ESP32; la dirección, la IP y los valores cambian con cada placa):
+//   escuchando Eddystone (TX a 1 m = -59 dBm); Ctrl+C para terminar
+//   [3c:71:bf:84:b1:a2] TLM 3.09 V  22.63 °C  242 anuncios  24.6 s | RSSI -25 (prom. -25.0) dBm ≈ 0.0 m → inmediato
+//   [3c:71:bf:84:b1:a2] UID 4e2a8c110b6f3d59a012/000000000001      <- cada 10 s
 import { noble, radioLista, salirLimpio, type Peripheral } from "./radio.js";
 import { UUID, decodificarTlm, decodificarUid, distancia, zona } from "./comun.js";
 
-const TX_1M = Number(process.env.BLE_TX1M ?? -59); // dBm a 1 m
+const TX_1M = Number(process.env.BLE_TX1M ?? -59); // dBm a 1 m: referencia del modelo de distancia
 const VENTANA = 10; // lecturas de RSSI que se promedian
 
 // Lo que se recuerda de cada beacon entre anuncios
@@ -15,7 +25,7 @@ interface Estado {
 }
 const beacons = new Map<string, Estado>();
 
-// Cada anuncio recibido llega acá
+// 1. Cada anuncio recibido llega acá
 noble.on("discover", (p: Peripheral) => {
   // Busca el Service Data de 0xFEAA dentro del anuncio
   const sd = p.advertisement.serviceData?.find((s) => s.uuid === UUID.eddystone);
@@ -56,6 +66,7 @@ noble.on("discover", (p: Peripheral) => {
   }
 });
 
+// 2. Salida limpia con Ctrl+C, esperar el adaptador y escanear
 salirLimpio();
 await radioLista();
 // Filtra por el UUID 0xFEAA: solo llegan anuncios Eddystone

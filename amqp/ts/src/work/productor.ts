@@ -1,8 +1,11 @@
-// Cola de trabajo: productor. Encola 8 tareas (la 5 es "mala") y termina.
+// Cola de trabajo (diapositiva "Patrones: colas de trabajo y RPC"): productor. Encola
+// 8 tareas (la 5 es "mala") y termina.
 // Si todavía no hay trabajadores, las tareas esperan en la cola.
 //
-// Esperado con los dos trabajadores levantados: el rápido hace más tareas que
-// el lento, y la tarea 5 se rechaza.
+// Uso: npm run work:productor   (con los trabajadores de work/trabajador.ts, antes o después)
+//
+// Esperado: encola "tarea 1" ... "tarea 8". Con los dos trabajadores levantados, el
+// rápido hace más tareas que el lento, y la tarea 5 se rechaza.
 import amqp from "amqplib";
 import { AMQP_URL } from "../config.js";
 

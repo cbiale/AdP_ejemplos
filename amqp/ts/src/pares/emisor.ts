@@ -1,4 +1,5 @@
-// AMQP 1.0 entre pares, SIN broker: emisor (rhea).
+// AMQP 1.0 entre pares, SIN broker: emisor (rhea) (diapositivas "Control de flujo por
+// crédito" y "Una transferencia completa").
 // Se conecta directo al receptor y le envía 7 lecturas, solo cuando tiene crédito.
 //
 // Este archivo es igual a amqp10/emisor.ts salvo el bloque de conexión: en AMQP 1.0
@@ -6,6 +7,17 @@
 // Acá el crédito lo da el receptor: cuando se queda sin crédito, el emisor espera.
 //
 // Uso: npm run pares:emisor    (con npm run pares:receptor corriendo en otra terminal)
+//
+// Esperado (de a dos lecturas, con una pausa de 2 s entre tandas):
+//   envía lectura 1
+//     entrega aceptada (1 de 7)
+//   envía lectura 2
+//     entrega aceptada (2 de 7)
+//   sin crédito, espero
+//   ...
+//
+// En Wireshark: el puerto 5673 no es el de AMQP; con "Decode As..." (TCP 5673 -> AMQP)
+// se ve cada flow del receptor que repone el crédito.
 import rhea, { type EventContext } from "rhea";
 import { PARES_HOST, PARES_PUERTO } from "../config.js";
 

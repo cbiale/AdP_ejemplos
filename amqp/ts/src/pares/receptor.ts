@@ -1,10 +1,19 @@
-// AMQP 1.0 entre pares, SIN broker: receptor (rhea).
+// AMQP 1.0 entre pares, SIN broker: receptor (rhea) (diapositiva "Control de flujo
+// por crédito").
 // AMQP 1.0 es simétrico: cualquier programa puede aceptar conexiones y enlaces.
 // Este escucha en tcp/5673 (el 5672 queda para RabbitMQ) y da crédito de a 2
 // mensajes. Simula un receptor lento: repone el crédito 2 s después de cada tanda,
 // y mientras tanto el emisor no puede enviar.
 //
 // Uso: npm run pares:receptor   (y en otra terminal: npm run pares:emisor)
+//
+// Esperado:
+//   receptor escuchando en tcp/5673
+//   enlace abierto por emisor; doy crédito 2
+//   recibe lectura 1  {"n":1}
+//   recibe lectura 2  {"n":2}
+//     sin crédito; repongo 2 en 2 s
+//   ...
 import rhea, { type EventContext } from "rhea";
 import { PARES_PUERTO } from "../config.js";
 

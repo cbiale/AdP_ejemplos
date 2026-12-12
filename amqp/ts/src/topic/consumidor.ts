@@ -6,6 +6,12 @@
 //   npm run topic:consumidor -- temperaturas
 //   npm run topic:consumidor -- auditoria.planta1
 //   npm run topic:consumidor -- mantenimiento
+//
+// Esperado (después de npm run topic:productor), en auditoria.planta1:
+//   [auditoria.planta1] ligada a telemetria con planta1.#; esperando mensajes (Ctrl+C para salir)
+//   [auditoria.planta1] recibe planta1.linea2.temp = 23.1
+//   [auditoria.planta1] recibe planta1.linea3.vibracion = 0.8
+// temperaturas recibe solo la primera y mantenimiento solo la vibración.
 import amqp from "amqplib";
 import { AMQP_URL } from "../config.js";
 

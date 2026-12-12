@@ -1,4 +1,7 @@
-// Topic exchange: productor. Publica tres lecturas y termina.
+// Topic exchange (diapositiva "Ruteo con un topic exchange"): productor. Publica tres
+// lecturas y termina.
+//
+// Uso: npm run topic:productor   (con las tres colas de topic/consumidor.ts levantadas)
 //
 // Esperado (con las tres colas levantadas):
 //   planta1.linea2.temp      -> temperaturas y auditoria.planta1 (es el caso de la diapositiva)

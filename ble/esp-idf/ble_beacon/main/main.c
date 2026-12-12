@@ -9,7 +9,21 @@
  *      03 03 AA FE              lista completa de UUID de 16 bits: 0xFEAA (Eddystone)
  *      11 16 AA FE 20 00 ...    Service Data de 0xFEAA con el frame TLM
  *
- * Se lee con ts/src/3-observer-tlm.ts o con nRF Connect.
+ * Diapositivas: "Tipos de anuncio", "Estructura de los datos del anuncio" y "Eddystone";
+ * se usa en "Ejemplos en vivo: beacons".
+ *
+ * Uso: no necesita Wi-Fi. Opcional: el último byte de la instancia UID en menuconfig
+ *      ("Ejemplo BLE beacon"; uno por grupo). Después idf.py build flash monitor.
+ * Se lee con ts/src/2-escaner.ts (bytes del frame), ts/src/3-observer-tlm.ts
+ * (frame decodificado) o con nRF Connect.
+ *
+ * Esperado en el monitor (salida real con un ESP32; la dirección, la IP y los valores cambian con cada placa):
+ *   ble_beacon: dirección 3C:71:BF:84:B1:A2 (pública)
+ *   ble_beacon: TLM: batería 3075 mV, temp 24.49 °C, anuncios 0, encendido 0,4 s
+ *   ble_beacon: TLM: batería 3031 mV, temp 25.78 °C, anuncios 20, encendido 2,4 s
+ *   ...                                     <- un TLM cada 2 s
+ *   ble_beacon: UID: instancia 1            <- cada 10 s
+ *
  * La batería y la temperatura son simuladas: reemplazar por el ADC y el sensor reales.
  */
 #include <stdio.h>
@@ -34,7 +48,7 @@ static const char *TAG = "ble_beacon";
 static const uint8_t UID_NAMESPACE[10] = {0x4e, 0x2a, 0x8c, 0x11, 0x0b, 0x6f, 0x3d, 0x59, 0xa0, 0x12};
 static const uint8_t UID_INSTANCIA[6] = {0x00, 0x00, 0x00, 0x00, 0x00, CONFIG_BEACON_INSTANCIA};
 
-static uint8_t own_addr_type;
+static uint8_t own_addr_type;           // pública o aleatoria: la elige on_sync
 static uint32_t anuncios_estimados = 0; // contador de PDU que informa el TLM
 
 /* Encabezado común: Flags + lista de UUID con 0xFEAA. Devuelve los bytes escritos. */
@@ -109,8 +123,13 @@ static void anunciar(const uint8_t *datos, int largo)
         return;
     }
     struct ble_gap_adv_params p = {
-        .conn_mode = BLE_GAP_CONN_MODE_NON,     // no conectable: ADV_NONCONN_IND
-        .disc_mode = BLE_GAP_DISC_MODE_GEN,
+        // NimBLE elige el tipo de PDU según estos dos campos: NON + NON da
+        // ADV_NONCONN_IND (no conectable ni escaneable, lo típico de un beacon).
+        // Con disc_mode = GEN daría ADV_SCAN_IND (escaneable): el escáner mandaría
+        // SCAN_REQ y el beacon respondería con una scan response vacía.
+        // Las Flags del anuncio (02 01 06) se arman a mano y no dependen de esto.
+        .conn_mode = BLE_GAP_CONN_MODE_NON,
+        .disc_mode = BLE_GAP_DISC_MODE_NON,
         // Intervalo fijo: mínimo y máximo iguales
         .itvl_min = BLE_GAP_ADV_ITVL_MS(INTERVALO_MS),
         .itvl_max = BLE_GAP_ADV_ITVL_MS(INTERVALO_MS),
@@ -120,13 +139,15 @@ static void anunciar(const uint8_t *datos, int largo)
     if (rc != 0) ESP_LOGE(TAG, "ble_gap_adv_start: %d", rc);
 }
 
+/* Tarea del beacon: cada 2 s arma un frame nuevo y lo pone a anunciar. Alterna
+ * TLM (4 de cada 5 ciclos) y UID (1 de cada 5). */
 static void tarea_beacon(void *arg)
 {
     uint8_t buf[31];
     int64_t inicio = esp_timer_get_time();
     for (int ciclo = 0;; ciclo++) {
         // Contador aproximado: un evento de advertising por intervalo. NimBLE no expone
-        // la cantidad real de PDU; para la clase alcanza con esta estimación
+        // la cantidad real de PDU; para el ejemplo alcanza con esta estimación
         anuncios_estimados = (esp_timer_get_time() - inicio) / (INTERVALO_MS * 1000);
 
         // De cada 5 ciclos de 2 s: 4 con TLM (8 s) y 1 con UID (2 s)
@@ -141,6 +162,7 @@ static void tarea_beacon(void *arg)
     }
 }
 
+/* Host y controlador sincronizados: elige la dirección propia y arranca el beacon. */
 static void on_sync(void)
 {
     // Dirección: pública si el chip la tiene; si no, aleatoria estática
@@ -159,12 +181,14 @@ static void on_sync(void)
     xTaskCreate(tarea_beacon, "beacon", 4096, NULL, 5, NULL);
 }
 
+/* La pila se reinició (por ejemplo, por un error del controlador). */
 static void on_reset(int reason)
 {
     // Host y controlador perdieron la sincronización; al recuperarla se llama on_sync
     ESP_LOGW(TAG, "la pila se reinició, motivo %d", reason);
 }
 
+/* Tarea del host NimBLE: corre el bucle de eventos de la pila. */
 static void host_task(void *param)
 {
     // Tarea del host NimBLE: procesa los eventos de la pila
@@ -172,6 +196,7 @@ static void host_task(void *param)
     nimble_port_freertos_deinit();
 }
 
+/* Punto de entrada: NVS, la pila NimBLE y sus callbacks. El beacon arranca en on_sync. */
 void app_main(void)
 {
     // NVS: el controlador BLE guarda ahí la calibración de RF.

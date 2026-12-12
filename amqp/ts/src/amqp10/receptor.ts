@@ -1,4 +1,5 @@
-// AMQP 1.0 contra RabbitMQ: receptor (rhea).
+// AMQP 1.0 contra RabbitMQ: receptor (rhea) (diapositivas "Conexión, sesiones y
+// enlaces" y "Liquidación y resultados").
 // Lee la cola temperaturas y acepta cada entrega. Los mensajes están guardados en
 // el broker: este programa puede arrancar antes o después del emisor.
 //
@@ -7,6 +8,12 @@
 // no funciona bien (rhea no toma el initial-delivery-count que manda RabbitMQ).
 //
 // Uso: npm run amqp10:receptor   (la cola la crea npm run topic:consumidor -- temperaturas)
+//
+// Esperado:
+//   receptor listo en /queues/temperaturas (Ctrl+C para salir)
+//   recibe lectura 1  {"n":1}
+//   ...
+//   recibe lectura 7  {"n":7}
 import rhea, { type EventContext } from "rhea";
 import { AMQP10_HOST } from "../config.js";
 

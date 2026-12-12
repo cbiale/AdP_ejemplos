@@ -1,6 +1,15 @@
-// Borde y nube (diapositiva "Ejemplo: borde y nube"): la nube publica configuración.
+// Borde y nube (diapositivas "Cluster, federation y shovel en RabbitMQ" y "Ejemplo:
+// borde y nube"): la nube publica configuración.
 // Es un productor común contra el broker de la nube. Que la configuración llegue
 // al borde lo resuelve la FEDERATION, configurada en el borde: acá no se ve.
+//
+// Uso: ../../broker/iniciar_borde_nube.sh (una vez), npm run borde:config en otra
+//      terminal y después npm run nube:config
+//
+// Esperado:
+//   publica en edge.cfg.all: {"periodo":30}
+//   publica en edge.cfg.target con edge.config.001: {"umbral":25}
+//   publica en edge.cfg.target con edge.config.002: {"umbral":40}
 //
 // Esperado en npm run borde:config: llegan la general y la de edge.config.001;
 // la de edge.config.002 no, porque este borde solo ligó la 001.

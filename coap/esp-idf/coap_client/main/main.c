@@ -1,11 +1,26 @@
 /*
- * Cliente CoAP con ESP-IDF (componente espressif/coap = libcoap 4.3):
+ * Cliente CoAP con ESP-IDF (componente espressif/coap = libcoap 4.3)
+ * (diapositivas "Descubrimiento de recursos" y "Observe (RFC 7641)"):
  *  1. GET /.well-known/core  -> imprime los recursos del servidor
  *  2. GET /sensores/temp con Observe = 0 -> recibe notificaciones
  *  3. Si la temperatura supera el umbral, PUT /actuadores/led "on"; si baja, "off"
  *
- * El servidor puede ser el TypeScript (npm run servidor en coap/ts) o otro ESP32
- * con el proyecto coap_server. Se configura en menuconfig > "Ejemplo CoAP cliente".
+ * El ESP32 es el cliente: un nodo que decide solo, sin backend en el medio.
+ *
+ * Uso: configurar en menuconfig el Wi-Fi (menú "Wi-Fi") y, en "Ejemplo CoAP cliente", la URI
+ *      del servidor (coap://<ip>:5683) y el umbral; después idf.py build flash monitor.
+ * El servidor puede ser el TypeScript (npm run servidor en coap/ts) u otro ESP32
+ * con el proyecto coap_server.
+ *
+ * Esperado en el monitor (contra npm run servidor, umbral 23 °C; salida real con un ESP32; la dirección, la IP y los valores cambian con cada placa):
+ *   wifi: IP 192.168.1.167
+ *   coap_client: respuesta 2.05: </sensores/temp>;rt="temperature";if="sensor";obs;ct=50,...
+ *   coap_client: respuesta 2.05: {"temp":22.8}     <- la respuesta al registro Observe
+ *   coap_client: temp 22.8 -> PUT led off           <- primer valor: fija el estado del LED
+ *   coap_client: respuesta 2.04:
+ *   coap_client: respuesta 2.05: {"temp":23.1}     <- una notificación cada 2 s
+ *   coap_client: temp 23.1 -> PUT led on            <- cruzó el umbral
+ *   coap_client: respuesta 2.04:
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -24,7 +39,7 @@ static const char *TAG = "coap_client";
 static coap_uri_t uri_base;           // esquema, host y puerto del servidor
 static coap_address_t dst;            // dirección resuelta del servidor
 static coap_bin_const_t token_obs;    // token de la observación
-static uint8_t token_obs_buf[8];
+static uint8_t token_obs_buf[8];      // bytes del token de la observación
 static int led_remoto = -1;           // -1 desconocido, 0 off, 1 on
 
 /* Arma y envía una solicitud CON. Devuelve el token usado en *tok si no es NULL. */
@@ -102,6 +117,8 @@ static coap_response_t al_recibir(coap_session_t *ses, const coap_pdu_t *sent,
     return COAP_RESPONSE_OK;
 }
 
+/* Tarea CoAP: resuelve el servidor, crea la sesión, envía el descubrimiento y el
+ * registro Observe, y después atiende respuestas y notificaciones en un bucle. */
 static void tarea_coap(void *arg)
 {
     // Inicializa libcoap y deja en el log solo advertencias y errores
@@ -131,7 +148,9 @@ static void tarea_coap(void *arg)
     // Sesión cliente: socket UDP local (puerto efímero) hacia el servidor
     coap_session_t *ses = coap_new_client_session(ctx, NULL, &dst, COAP_PROTO_UDP);
 
+    // 1. Descubrimiento
     enviar(ses, COAP_REQUEST_CODE_GET, ".well-known/core", NULL, 0, NULL);
+    // 2. Registro de observación: se guarda el token para reconocer las notificaciones
     enviar(ses, COAP_REQUEST_CODE_GET, "sensores/temp", NULL, 1, &token_obs);
 
     while (1) {
@@ -141,6 +160,7 @@ static void tarea_coap(void *arg)
     }
 }
 
+/* Punto de entrada: NVS, red y Wi-Fi, y la tarea CoAP. */
 void app_main(void)
 {
     // NVS: el driver Wi-Fi guarda ahí su calibración y configuración

@@ -7,6 +7,11 @@
 // Para AMQP es un topic exchange más: no hay nada especial de MQTT en este código.
 //
 // Uso: npm run puente:backend   (y en otra terminal: npm run puente:dispositivo -- lote1)
+//
+// Esperado:
+//   esperando mensajes MQTT (npm run puente:dispositivo -- lote1 en otra terminal)...
+//   campo.lote1.temp = 24.9
+//   campo.lote1.temp = 20.9            <- solo las temperaturas: la humedad no coincide
 import amqp from "amqplib";
 import { AMQP_URL } from "../config.js";
 

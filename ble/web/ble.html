@@ -5,10 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Nodo BLE</title>
 <!--
-  6. Web Bluetooth contra esp-idf/ble_gatt_sensor.
-  Solo Chrome, Edge u otro navegador basado en Chromium (no Firefox ni Safari).
-  Requiere https o http://localhost:  cd ts && npm run web  ->  http://localhost:8080/ble.html
+  6. Web Bluetooth contra esp-idf/ble_gatt_sensor (diapositivas "Pilas y bibliotecas" y
+  "Ejemplos en vivo: GATT y gateway").
   El navegador hace de central: pide permiso, conecta, lee, se suscribe y escribe.
+  Es lo mismo que ts/src/4-cliente-gatt.ts, sin instalar nada en la PC.
+
+  Uso: cd ts && npm run web  ->  http://localhost:8080/ble.html
+  Solo Chrome, Edge u otro navegador basado en Chromium (no Firefox ni Safari).
+  Requiere https o http://localhost. Ningún otro central conectado al nodo.
+
+  Esperado: "Conectar" abre el diálogo del navegador con nodo1; al elegirlo, la página
+  muestra la batería y la temperatura (se actualiza cada 2 s con las notificaciones),
+  y "Prender LED" / "Apagar LED" lo manejan (en el monitor del ESP32: "LED encendido" /
+  "LED apagado"). El registro de abajo muestra cada paso.
 -->
 <style>
   /* Colores de la página en variables, para cambiarlos en un solo lugar */

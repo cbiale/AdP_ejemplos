@@ -1,9 +1,16 @@
-// Borde y nube: el borde recibe la configuración que publica la nube.
+// Borde y nube (diapositiva "Ejemplo: borde y nube"): el borde recibe la configuración
+// que publica la nube.
 // Es un consumidor común contra el broker del borde. La cola edge.cfg.queue está
 // ligada a edge.cfg.all y a edge.cfg.target (con edge.config.001); esos exchanges
 // están federados con los de la nube, así que reciben lo que se publica allá.
 //
 // Uso: npm run borde:config   (y después npm run nube:config)
+//
+// Esperado:
+//   [borde] esperando configuración en edge.cfg.queue (Ctrl+C para salir)
+//   [borde] configuración de edge.cfg.all (routing key ""): {"periodo":30}
+//   [borde] configuración de edge.cfg.target (routing key "edge.config.001"): {"umbral":25}
+// La de edge.config.002 no llega: es para otro borde.
 import amqp from "amqplib";
 import { AMQP_BORDE_URL } from "../config.js";
 

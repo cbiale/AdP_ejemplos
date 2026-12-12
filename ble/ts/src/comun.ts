@@ -29,10 +29,11 @@ export const TIPOS_AD: Record<number, string> = {
   0xff: "Manufacturer Specific Data",
 };
 
+// Una estructura AD del anuncio
 export interface EstructuraAD {
-  largo: number;
-  tipo: number;
-  datos: Buffer;
+  largo: number; // bytes de tipo + datos (el byte de largo no se cuenta)
+  tipo: number;  // tipo AD (ver TIPOS_AD)
+  datos: Buffer; // el valor, sin largo ni tipo
 }
 
 /** Separa AdvData en estructuras: largo (1 B), tipo (1 B), datos (largo - 1 B). */
@@ -52,12 +53,13 @@ export function separarAD(adv: Buffer): EstructuraAD[] {
   return lista;
 }
 
+// Campos de un frame Eddystone TLM (telemetría del beacon)
 export interface Tlm {
-  version: number;
-  bateriaMv: number;
+  version: number;     // 0: sin cifrar
+  bateriaMv: number;   // tensión de la batería en mV
   temperatura: number; // °C; NaN si el beacon no la mide (0x8000)
-  anuncios: number;
-  segundos: number;
+  anuncios: number;    // anuncios enviados desde que arrancó
+  segundos: number;    // tiempo encendido
 }
 
 /** Decodifica un frame Eddystone TLM (lo que sigue al UUID 0xFEAA). Big endian. */

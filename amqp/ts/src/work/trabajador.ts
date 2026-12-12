@@ -1,9 +1,18 @@
-// Cola de trabajo (diapositiva "Patrones: colas de trabajo y RPC"): trabajador.
+// Cola de trabajo (diapositivas "Patrones: colas de trabajo y RPC" y "Colas y
+// consumidores"): trabajador.
 // Varios trabajadores consumen la MISMA cola y compiten: cada tarea la hace uno solo.
 //
 // Uso: dos terminales, antes o después del productor:
 //   npm run work:trabajador -- rapido 100     (tarda 100 ms por tarea)
 //   npm run work:trabajador -- lento 400      (tarda 400 ms por tarea)
+//
+// Esperado (después de npm run work:productor; el reparto exacto varía):
+//   rapido terminó "tarea 2"
+//   rapido terminó "tarea 3"
+//   rapido rechaza "tarea 5 mala"
+//   ...                                  <- el rápido hace 6 tareas
+//   lento terminó "tarea 1"
+//   lento terminó "tarea 7"              <- el lento, 2
 import amqp from "amqplib";
 import { AMQP_URL, sleep } from "../config.js";
 

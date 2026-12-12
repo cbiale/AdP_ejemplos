@@ -1,0 +1,26 @@
+{
+  "name": "ejemplos-mqtt",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "tsc --noEmit",
+    "monitor": "tsx src/monitor.ts",
+    "sensor": "tsx src/sensor.ts",
+    "rr": "tsx src/request-response.ts",
+    "share": "tsx src/shared-sub.ts",
+    "backend": "tsx src/backend.ts",
+    "riego:valvula": "tsx src/riego/valvula.ts",
+    "riego:operador": "tsx src/riego/operador.ts"
+  },
+  "dependencies": {
+    "express": "^5.3.0",
+    "mqtt": "^5.16.1"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.6.6",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  }
+}

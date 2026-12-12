@@ -1,4 +1,7 @@
-// Headers exchange: productor. Publica dos lecturas con headers distintos y termina.
+// Headers exchange (diapositiva "Ejemplo: headers exchange"): productor. Publica dos
+// lecturas con headers distintos y termina.
+//
+// Uso: npm run headers:productor   (con las tres colas de headers/consumidor.ts levantadas)
 //
 // Esperado (con las tres colas levantadas):
 //   tipo=temp, lote=1 -> lote1 (all: coinciden los dos) y temp.o.lote2 (any: coincide tipo)

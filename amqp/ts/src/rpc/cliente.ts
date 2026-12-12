@@ -1,11 +1,21 @@
-// RPC sobre AMQP: cliente. Pide calibrar una lectura y espera la respuesta.
+// RPC sobre AMQP (diapositivas "Patrones: colas de trabajo y RPC" y "Extensiones de
+// RabbitMQ"): cliente. Pide calibrar una lectura y espera la respuesta.
 //   reply_to:       a qué cola quiere la respuesta
 //   correlation_id: identificador del pedido, para reconocer SU respuesta
+// Es el mismo problema que resuelven Response Topic y Correlation Data en MQTT 5
+// (mqtt/ts/src/request-response.ts) y el Token en CoAP.
 //
 // Usa "Direct Reply-To" de RabbitMQ: la seudocola amq.rabbitmq.reply-to evita
 // crear una cola de respuestas por cliente.
 //
 // Uso: npm run rpc:cliente -- 23.5      (con npm run rpc:servidor corriendo)
+//
+// Esperado:
+//   pedido enviado: calibrar 23.5 (correlation_id 6468d8c4-...)
+//   respuesta: 23.5 calibrada = 23.67
+//
+// En Wireshark (filtro amqp): el Basic.Publish del pedido lleva reply-to y
+// correlation-id en sus propiedades; la respuesta, el mismo correlation-id.
 import amqp from "amqplib";
 import { randomUUID } from "node:crypto";
 import { AMQP_URL } from "../config.js";

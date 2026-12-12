@@ -13,8 +13,27 @@
  * Anuncio (ADV_IND, conectable): Flags + nombre + UUID 0x181A + potencia TX.
  * Scan response: el UUID de 128 bits del servicio propio (no entra en los 31 bytes).
  *
+ * Diapositivas: "GATT: servicios y características", "Notificaciones e indicaciones" y
+ * "Parámetros de conexión"; se usa en "Ejemplos en vivo: GATT y gateway".
+ *
+ * Uso: nombre del dispositivo y GPIO del LED en menuconfig ("Ejemplo BLE GATT"), y
+ *      después idf.py build flash monitor. No necesita Wi-Fi.
  * Probar con nRF Connect, con ts/src/4-cliente-gatt.ts, con el gateway
  * ts/src/5-gateway-mqtt.ts o con la página web/ble.html (Web Bluetooth).
+ * Un solo central a la vez: al conectarse uno, el nodo deja de anunciar.
+ *
+ * Esperado en el monitor (con npm run cliente; salida real con un ESP32; la dirección, la IP y los valores cambian con cada placa):
+ *   ble_gatt: handles: temperatura 16, batería 20, LED 24
+ *   ble_gatt: anunciando como "nodo1"
+ *   ble_gatt: conectado: intervalo 45.00 ms, latencia 0, timeout 420 ms
+ *   ble_gatt: MTU de ATT negociada: 256 bytes
+ *   ble_gatt: CCCD del handle 16: notify=1 indicate=0
+ *   ble_gatt: LED encendido (escritura de la conexión 0)
+ *   ble_gatt: LED apagado (escritura de la conexión 0)
+ *   ble_gatt: CCCD del handle 16: notify=0 indicate=0
+ *   ble_gatt: desconectado (motivo 0x213); vuelvo a anunciar     <- 0x13: lo cortó el central
+ * (los parámetros de conexión los elige el central: cambian con la PC)
+ *
  * Temperatura y batería simuladas: reemplazar por el sensor y el ADC reales.
  */
 #include <stdio.h>
@@ -42,18 +61,22 @@ static const ble_uuid128_t UUID_CHR_LED =
     BLE_UUID128_INIT(0x10, 0x0f, 0x4e, 0x8d, 0x6c, 0x2b, 0x1a, 0x9f,
                      0x2d, 0x4c, 0x3b, 0x5e, 0x01, 0x00, 0x1c, 0x7a);
 
+// Valores que expone la tabla GATT
 static int16_t temperatura = 2450; // centésimas de grado: 24,50 °C
 static uint8_t bateria = 100;      // %
-static uint8_t led = 0;
+static uint8_t led = 0;            // 0 apagado, 1 encendido
 
 // NimBLE completa estos handles al registrar la tabla
 static uint16_t h_temp, h_bateria, h_led;
-static uint8_t own_addr_type;
+static uint8_t own_addr_type;      // pública o aleatoria: la elige on_sync
 
+// Declarada acá porque on_gap la usa antes de su definición
 static void anunciar(void);
 
 /* ---------- Callbacks de acceso: el cliente lee o escribe un atributo ---------- */
 
+/* Temperatura (0x2A6E): Read. Las notificaciones también pasan por acá: NimBLE
+ * llama a esta función para obtener el valor que envía. */
 static int acceso_temp(uint16_t conn, uint16_t attr, struct ble_gatt_access_ctxt *ctxt, void *arg)
 {
     // Lectura: el valor viaja en little endian, como todo en BLE
@@ -63,12 +86,14 @@ static int acceso_temp(uint16_t conn, uint16_t attr, struct ble_gatt_access_ctxt
     return os_mbuf_append(ctxt->om, v, sizeof v) == 0 ? 0 : BLE_ATT_ERR_INSUFFICIENT_RES;
 }
 
+/* Nivel de batería (0x2A19): Read; también arma el valor de las notificaciones. */
 static int acceso_bateria(uint16_t conn, uint16_t attr, struct ble_gatt_access_ctxt *ctxt, void *arg)
 {
     // Lectura: un solo byte con el porcentaje
     return os_mbuf_append(ctxt->om, &bateria, 1) == 0 ? 0 : BLE_ATT_ERR_INSUFFICIENT_RES;
 }
 
+/* LED (característica propia): Read y Write. */
 static int acceso_led(uint16_t conn, uint16_t attr, struct ble_gatt_access_ctxt *ctxt, void *arg)
 {
     // La misma función atiende lecturas y escrituras: op dice cuál pidió el cliente
@@ -94,6 +119,7 @@ static int acceso_led(uint16_t conn, uint16_t attr, struct ble_gatt_access_ctxt 
     }
 }
 
+/* Descriptor 0x2901 (Characteristic User Description): texto fijo de solo lectura. */
 static int acceso_descripcion(uint16_t conn, uint16_t attr, struct ble_gatt_access_ctxt *ctxt, void *arg)
 {
     // El texto llega en arg: es el campo .arg del descriptor en la tabla
@@ -208,6 +234,7 @@ static int on_gap(struct ble_gap_event *ev, void *arg)
     }
 }
 
+/* Configura el anuncio y la scan response, y empieza a anunciar como conectable. */
 static void anunciar(void)
 {
     struct ble_hs_adv_fields f = {0};
@@ -261,6 +288,7 @@ static void anunciar(void)
 
 /* ---------- Sensado periódico ---------- */
 
+/* Tarea del sensor: cada 2 s cambia la temperatura y notifica; cada ~60 s, la batería. */
 static void tarea_sensor(void *arg)
 {
     for (int n = 0;; n++) {
@@ -283,6 +311,7 @@ static void tarea_sensor(void *arg)
 
 /* ---------- Arranque de la pila ---------- */
 
+/* Host y controlador sincronizados: elige la dirección propia y empieza a anunciar. */
 static void on_sync(void)
 {
     // Dirección: pública si el chip la tiene; si no, aleatoria estática
@@ -294,12 +323,14 @@ static void on_sync(void)
     anunciar();
 }
 
+/* La pila se reinició (por ejemplo, por un error del controlador). */
 static void on_reset(int reason)
 {
     // Host y controlador perdieron la sincronización; al recuperarla se llama on_sync
     ESP_LOGW(TAG, "la pila se reinició, motivo %d", reason);
 }
 
+/* Tarea del host NimBLE: corre el bucle de eventos de la pila. */
 static void host_task(void *param)
 {
     // Tarea del host NimBLE: procesa los eventos de la pila
@@ -307,6 +338,8 @@ static void host_task(void *param)
     nimble_port_freertos_deinit();
 }
 
+/* Punto de entrada: NVS, LED, pila NimBLE, servicios GAP/GATT, la tabla propia y la
+ * tarea del sensor. El anuncio arranca en on_sync. */
 void app_main(void)
 {
     // NVS: el controlador BLE guarda ahí la calibración de RF.

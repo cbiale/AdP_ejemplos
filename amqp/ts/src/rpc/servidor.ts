@@ -3,6 +3,10 @@
 // pedido en reply_to, con el mismo correlation_id.
 //
 // Uso: npm run rpc:servidor     (y en otra terminal: npm run rpc:cliente -- 23.5)
+//
+// Esperado:
+//   servidor RPC esperando pedidos en rpc.calibrar (Ctrl+C para salir)
+//   pedido: calibrar 23.5 -> 23.67
 import amqp from "amqplib";
 import { AMQP_URL } from "../config.js";
 

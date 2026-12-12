@@ -1,8 +1,13 @@
-// Borde y nube: la nube recibe los datos del borde.
+// Borde y nube (diapositiva "Ejemplo: borde y nube"): la nube recibe los datos del borde.
 // Es un consumidor común contra el broker de la nube: lee edge.data.queue,
 // ligada a edge.data con #. El shovel del borde publica ahí lo que sale del borde.
 //
 // Uso: npm run nube:datos   (y después npm run borde:datos)
+//
+// Esperado:
+//   [nube] esperando datos en edge.data.queue (Ctrl+C para salir)
+//   [nube] dato del borde: planta1.linea1.temp = 24.2
+//   ...
 import amqp from "amqplib";
 import { AMQP_NUBE_URL } from "../config.js";
 

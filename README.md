@@ -5,7 +5,7 @@ Ejemplos de clase en TypeScript (Node.js 20+) y ESP-IDF (5.1+). Hay una carpeta 
 ```
 broker/                 un script por broker: EMQX (MQTT), RabbitMQ 4 (AMQP + plugin MQTT) y RabbitMQ borde/nube
 mqtt/
-  ts/                   monitor, sensor, request/response, suscripción compartida (mqtt.js 5)
+  ts/                   monitor, sensor, backend HTTP con almacenamiento, QoS 2 (riego), request/response, suscripción compartida (mqtt.js 5, Express)
   esp-idf/mqtt_sensor/  sensor MQTT con LWT, retenido, QoS 0/1 y LED por comando
 coap/
   ts/                   servidor y clientes paso a paso (node-coap)

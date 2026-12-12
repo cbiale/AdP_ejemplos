@@ -1,8 +1,22 @@
-// Publisher confirms y mandatory (diapositiva "Publicar y consumir").
+// Publisher confirms y mandatory (diapositivas "Publicar y consumir" y "Confiabilidad
+// de punta a punta").
 //   - Confirm: el broker avisa (basic.ack) cuando ya se hizo cargo del mensaje.
 //     Sin confirms, el productor no sabe si el mensaje llegó.
 //   - mandatory: si el mensaje no llega a ninguna cola, el broker lo devuelve
 //     (basic.return) en vez de descartarlo en silencio.
+//
+// Uso: npm run confirms
+//
+// Esperado:
+//   lectura 1: confirmada por el broker (ack)
+//   devuelto por el broker (basic.return): routing key cola-inexistente
+//   lectura 2: confirmada por el broker (ack)
+//   lectura 3: confirmada por el broker (ack)
+//   todas las publicaciones confirmadas
+// El mensaje devuelto también recibe su ack: el broker se hizo cargo, aunque no lo enrute.
+//
+// En Wireshark (filtro amqp): Confirm.Select al principio, un Basic.Ack por cada
+// Basic.Publish y el Basic.Return antes del ack del mensaje sin destino.
 import amqp from "amqplib";
 import { AMQP_URL } from "./config.js";
 

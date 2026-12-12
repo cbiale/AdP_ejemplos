@@ -1,8 +1,13 @@
-// Exchange por defecto (""): consumidor.
+// Exchange por defecto ("") (diapositiva "Tipos de exchange"): consumidor.
 // Solo declara una cola: no declara exchange ni hace binding. El broker liga
 // TODA cola al exchange por defecto, con el nombre de la cola como binding key.
 //
 // Uso: npm run default:consumidor        (y después, en otra terminal, npm run default:productor)
+//
+// Esperado:
+//   [comandos.riego] esperando mensajes (Ctrl+C para salir)
+//   [comandos.riego] recibe "abrir válvula" (exchange "", routing key comandos.riego)
+//   [comandos.riego] recibe "cerrar válvula" (exchange "", routing key comandos.riego)
 import amqp from "amqplib";
 import { AMQP_URL } from "../config.js";
 

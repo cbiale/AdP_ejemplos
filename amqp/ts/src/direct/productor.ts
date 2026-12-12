@@ -1,5 +1,8 @@
-// Direct exchange: productor. Publica con tres routing keys y termina.
+// Direct exchange (diapositiva "Ejemplo: direct exchange"): productor. Publica con
+// tres routing keys y termina.
 // El productor solo conoce el exchange: no sabe qué colas hay ni cuántas.
+//
+// Uso: npm run direct:productor   (con las tres colas de direct/consumidor.ts levantadas)
 //
 // Esperado (con las tres colas levantadas):
 //   critica -> guardia y registro
